@@ -27,13 +27,16 @@ territorial-convergence/
 ├── data/                   # Competition CSVs (gitignored)
 ├── notebooks/              # Exploratory analysis
 ├── src/
-│   ├── metrics.py          # Exact local replica of CASS & climatology
-│   ├── validation.py       # Expanding 31-March backtest (2021–2024)
+│   ├── __init__.py         # Package initializer
+│   ├── eda_map.py          # Target distribution & seasonality statistical map
 │   ├── features.py         # Leakage-safe Q1 lags, climate & static features
+│   ├── make_submission.py  # Full-history training & validated Kaggle submission
+│   ├── metrics.py          # Exact local replica of CASS & climatology
 │   ├── train_lgbm.py       # 5-target LightGBM backtest pipeline
-│   └── make_submission.py  # Full-history training & validated Kaggle submission
+│   └── validation.py       # Expanding 31-March backtest (2021–2024)
 ├── requirements.txt
 └── README.md
+
 python3 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
