@@ -29,14 +29,17 @@ territorial-convergence/
 ├── src/
 │   ├── __init__.py         # Package initializer
 │   ├── eda_map.py          # Target distribution & seasonality statistical map
-│   ├── features.py         # Leakage-safe Q1 lags, climate & static features
+│   ├── features.py         # Leakage-safe Q1 lags, climate, regional & anomaly features
 │   ├── make_submission.py  # Full-history training & validated Kaggle submission
 │   ├── metrics.py          # Exact local replica of CASS & climatology
-│   ├── train_lgbm.py       # 5-target LightGBM backtest pipeline
+│   ├── train_lgbm.py       # 5-target regularized LightGBM backtest pipeline
 │   └── validation.py       # Expanding 31-March backtest (2021–2024)
 ├── requirements.txt
 └── README.md
+```
 
+## Quickstart
+```bash
 python3 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
@@ -49,3 +52,15 @@ python -m src.train_lgbm
 
 # Generate Kaggle submission
 python -m src.make_submission
+```
+
+## Progress Log
+| Iteration | Model / Description | Local CV (CASS) | Public LB (CASS) |
+| :--- | :--- | :---: | :---: |
+| `v0` | Starter Baseline (Climatology / Persistence) | `0.1426` | `0.16741` |
+| `v1` | LightGBM (5 targets, `log1p` + `sqrt(pop)` weights, Q1 lags + climate) | `0.2212` | `0.22951` |
+| `v2` | LightGBM (regional dept features, 6/12m climate windows, clim anomalies + L1/L2 reg) | `0.2316` | `0.22997` |
+
+### Key Engineering Findings (`v1` → `v2`)
+* **Feature expansion without regularization hurt rare events:** Adding 6/12-month climate windows, departmental aggregates, and climatology anomalies initially dropped local CV from `0.2212` to `0.2192` due to overfitting on rare emergency targets (`h1`–`h3`, 2–5% positive rate).
+* **Targeted regularization unlocked the gain:** Constraining tree complexity (`num_leaves=15`, `min_child_samples=100`, `reg_lambda=10.0`) on binary classifiers and `reg_lambda=5.0` on count regressors lifted local CV to **`0.2316` (`+0.0104`)**, improving all 5 targets (`h1` nearly doubled from `+0.0299` to `+0.0530`) and all 4 validation years (`2021–2024`).

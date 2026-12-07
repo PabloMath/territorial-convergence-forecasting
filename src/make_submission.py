@@ -46,7 +46,7 @@ def main():
     assert (sub.loc[is_g, "prediction"] >= 0).all(), "Hay predicciones negativas en g1/g2"
     assert sub.loc[is_h, "prediction"].between(0, 1).all(), "Hay probabilidades fuera de [0, 1] en h1-h3"
 
-    out_path = "submission_lgbm_v1.csv"
+    out_path = "submission_lgbm_v2.csv"
     sub.to_csv(out_path, index=False)
     print(f"Listo: {out_path} guardado ({len(sub)} filas, 0 nulos).")
     print(sub.head())
