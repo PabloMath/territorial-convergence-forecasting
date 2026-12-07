@@ -2,8 +2,7 @@ import numpy as np
 import pandas as pd
 
 from src.metrics import TARGET_MAP
-from src.train_lgbm import lgbm_predict
-
+from src.ensemble import ensemble_predict
 
 def main():
     train_df = pd.read_csv("data/train.csv")
@@ -14,8 +13,8 @@ def main():
         .drop_duplicates()
         .reset_index(drop=True)
     )
-    print("Entrenando LightGBM v1 con historia completa (2008-2024) y prediciendo Abr-Jun 2025...")
-    preds_wide = lgbm_predict(train_df, eval_keys)
+    print("Entrenando Ensemble v3 (65% LGBM + 35% CatBoost) con historia completa (2008-2024)...")
+    preds_wide = ensemble_predict(train_df, eval_keys)
 
     # Pasar de formato ancho (g1..h3) a formato largo (16.815 filas)
     preds_long = preds_wide.melt(
@@ -46,7 +45,7 @@ def main():
     assert (sub.loc[is_g, "prediction"] >= 0).all(), "Hay predicciones negativas en g1/g2"
     assert sub.loc[is_h, "prediction"].between(0, 1).all(), "Hay probabilidades fuera de [0, 1] en h1-h3"
 
-    out_path = "submission_lgbm_v2.csv"
+    out_path = "submission_ensemble_v3.csv"
     sub.to_csv(out_path, index=False)
     print(f"Listo: {out_path} guardado ({len(sub)} filas, 0 nulos).")
     print(sub.head())

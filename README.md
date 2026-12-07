@@ -33,7 +33,9 @@ territorial-convergence/
 │   ├── make_submission.py  # Full-history training & validated Kaggle submission
 │   ├── metrics.py          # Exact local replica of CASS & climatology
 │   ├── train_lgbm.py       # 5-target regularized LightGBM backtest pipeline
-│   └── validation.py       # Expanding 31-March backtest (2021–2024)
+│   ├── validation.py       # Expanding 31-March backtest (2021–2024)
+│   ├── ensemble.py         # 65/35 LightGBM + CatBoost blending pipeline
+│   ├── train_catboost.py   # 5-target CatBoost backtest with native categoricals
 ├── requirements.txt
 └── README.md
 ```
@@ -60,6 +62,7 @@ python -m src.make_submission
 | `v0` | Starter Baseline (Climatology / Persistence) | `0.1426` | `0.16741` |
 | `v1` | LightGBM (5 targets, `log1p` + `sqrt(pop)` weights, Q1 lags + climate) | `0.2212` | `0.22951` |
 | `v2` | LightGBM (regional dept features, 6/12m climate windows, clim anomalies + L1/L2 reg) | `0.2316` | `0.22997` |
+| `v3` | Ensemble: 65% LightGBM v2 + 35% CatBoost (log1p blend for diseases, prob blend for emergencies) | `0.2329` | `0.24582` |
 
 ### Key Engineering Findings (`v1` → `v2`)
 * **Feature expansion without regularization hurt rare events:** Adding 6/12-month climate windows, departmental aggregates, and climatology anomalies initially dropped local CV from `0.2212` to `0.2192` due to overfitting on rare emergency targets (`h1`–`h3`, 2–5% positive rate).
