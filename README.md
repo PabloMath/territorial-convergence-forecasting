@@ -64,6 +64,7 @@ python -m src.make_submission
 | `v2` | LightGBM (regional dept features, 6/12m climate windows, clim anomalies + L1/L2 reg) | `0.2316` | `0.22997` |
 | `v3` | Ensemble: 65% LightGBM v2 + 35% CatBoost (log1p blend for diseases, prob blend for emergencies) | `0.2329` | `0.24582` |
 | `v4` | Ensemble: LGBM + CatBoost + XGBoost (per-target weights) | `0.2337` | `0.23404` |
+| `v5` | Ensemble: 65% LGBM + 35% CatBoost + dense climate features (`TDEW`, `RAD_SOLAR`, `ANOM_TMAX`) | `0.2336` | `0.24233` |
 
 ### Key Engineering Findings (`v1` → `v2`)
 * **Feature expansion without regularization hurt rare events:** Adding 6/12-month climate windows, departmental aggregates, and climatology anomalies initially dropped local CV from `0.2212` to `0.2192` due to overfitting on rare emergency targets (`h1`–`h3`, 2–5% positive rate).

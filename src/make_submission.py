@@ -13,7 +13,7 @@ def main():
         .drop_duplicates()
         .reset_index(drop=True)
     )
-    print("Entrenando Ensemble v4 (LGBM + CatBoost + XGBoost) con historia completa (2008-2024)...")
+    print("Entrenando Ensemble v5 (65% LGBM + 35% CatBoost | feat v3-clean)...")
     preds_wide = ensemble_predict(train_df, eval_keys)
 
     # Pasar de formato ancho (g1..h3) a formato largo (16.815 filas)
@@ -45,7 +45,7 @@ def main():
     assert (sub.loc[is_g, "prediction"] >= 0).all(), "Hay predicciones negativas en g1/g2"
     assert sub.loc[is_h, "prediction"].between(0, 1).all(), "Hay probabilidades fuera de [0, 1] en h1-h3"
 
-    out_path = "submission_ensemble_v4.csv"
+    out_path = "submission_ensemble_v5.csv"
     sub.to_csv(out_path, index=False)
     print(f"Listo: {out_path} guardado ({len(sub)} filas, 0 nulos).")
     print(sub.head())
