@@ -75,6 +75,13 @@ def build_issue_features(hist_df: pd.DataFrame, issue_year: int) -> pd.DataFrame
     depto_agg = depto_agg.rename(columns={c: f"depto_{c}" for c in depto_cols})
     base = base.merge(depto_agg, on="dane_depto", how="left")
 
+    # 5b. Contexto macro-climático nacional en Q1 (proxy ENSO / régimen país)
+    q1_cols = [c for c in ["ANOM_TMED_MEAN", "ANOM_HR_MEAN", "INDICE_PREC_3M"] if c in q1.columns]
+    if q1_cols:
+        nat_q1 = q1[q1_cols].mean().to_dict()
+        for col_name, val in nat_q1.items():
+            base[f"nat_q1_{col_name.lower()}"] = float(val)
+
     # 6. Expandir a los 3 leads (abril, mayo, junio) + climatología sin leakage
     clim = compute_climatology(hist_df, max_year=issue_year - 1)
     clim = clim.rename(columns={v: f"{k}_clim" for k, v in TARGET_MAP.items()})
