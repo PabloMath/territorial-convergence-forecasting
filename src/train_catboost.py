@@ -6,6 +6,7 @@ from src.features import build_issue_features
 from src.metrics import TARGET_MAP
 from src.validation import run_backtest
 
+SEEDS = [42, 1024, 2025]
 CAT_COLS = ["dane_depto", "CLASE_AA"]
 DROP_COLS = {"dane_code", "year", "month"}
 
@@ -43,6 +44,7 @@ def catboost_predict(hist_df: pd.DataFrame, eval_keys: pd.DataFrame) -> pd.DataF
 
     X_test = _prepare_catboost_df(test_panel, feature_cols)
     preds = eval_keys.copy()
+    cat_indices = [c for c in CAT_COLS if c in feature_cols]
 
     for tid, col in TARGET_MAP.items():
         valid = train_panel[col].notna()
@@ -51,29 +53,35 @@ def catboost_predict(hist_df: pd.DataFrame, eval_keys: pd.DataFrame) -> pd.DataF
 
         if tid.startswith("g"):
             w_tr = np.sqrt(train_panel.loc[valid, "POBLACION_DANE"].fillna(1.0).to_numpy())
-            model = CatBoostRegressor(
-                loss_function="RMSE",
-                iterations=700,
-                learning_rate=0.04,
-                depth=6,
-                l2_leaf_reg=5.0,
-                random_seed=42,
-                verbose=0,
-            )
-            model.fit(X_tr, np.log1p(y_tr), sample_weight=w_tr, cat_features=cat_cols)
-            preds[tid] = np.clip(np.expm1(model.predict(X_test)), 0.0, None)
+            log_preds = np.zeros(len(X_test), dtype=float)
+            for seed in SEEDS:
+                model = CatBoostRegressor(
+                    loss_function="RMSE",
+                    iterations=600,
+                    learning_rate=0.04,
+                    depth=6,
+                    l2_leaf_reg=5.0,
+                    random_seed=seed,
+                    verbose=0,
+                )
+                model.fit(X_tr, np.log1p(y_tr), cat_features=cat_indices, sample_weight=w_tr)
+                log_preds += model.predict(X_test) / len(SEEDS)
+            preds[tid] = np.clip(np.expm1(log_preds), 0.0, None)
         else:
-            model = CatBoostClassifier(
-                loss_function="Logloss",
-                iterations=600,
-                learning_rate=0.03,
-                depth=5,
-                l2_leaf_reg=10.0,
-                random_seed=42,
-                verbose=0,
-            )
-            model.fit(X_tr, y_tr.astype(int), cat_features=cat_cols)
-            preds[tid] = np.clip(model.predict_proba(X_test)[:, 1], 0.0, 1.0)
+            prob_preds = np.zeros(len(X_test), dtype=float)
+            for seed in SEEDS:
+                model = CatBoostClassifier(
+                    loss_function="Logloss",
+                    iterations=500,
+                    learning_rate=0.03,
+                    depth=5,
+                    l2_leaf_reg=10.0,
+                    random_seed=seed,
+                    verbose=0,
+                )
+                model.fit(X_tr, y_tr.astype(int), cat_features=cat_indices)
+                prob_preds += model.predict_proba(X_test)[:, 1] / len(SEEDS)
+            preds[tid] = np.clip(prob_preds, 0.0, 1.0)
 
     return preds
 
